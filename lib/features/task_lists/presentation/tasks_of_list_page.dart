@@ -116,7 +116,46 @@ class TasksOfListPage extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(task.description ?? ''),
-                  trailing: Icon(task.isImportant ? Icons.star : Icons.star_border),
+                  trailing: IconButton(
+                    icon: Icon(task.isImportant ? Icons.star : Icons.star_border),
+                    onPressed: () {
+                      final updatedTask = Task(
+                        id: task.id,
+                        title: task.title,
+                        description: task.description,
+                        dueDate: task.dueDate,
+                        isImportant: !task.isImportant,
+                        isCompleted: task.isCompleted,
+                        steps: task.steps,
+                        tags: task.tags,
+                      );
+                      List<Task> newTasks = List.from(currentList.tasks);
+                      newTasks.removeAt(currentList.tasks.indexOf(task));
+                      // Si es completada, mueve al principio de completadas
+                      if (updatedTask.isImportant && updatedTask.isCompleted) {
+                        // Encuentra el índice del primer completado
+                        int firstCompleted = newTasks.indexWhere((t) => t.isCompleted);
+                        if (firstCompleted == -1) {
+                          newTasks.add(updatedTask);
+                        } else {
+                          // Inserta justo antes del primer completado
+                          newTasks.insert(firstCompleted, updatedTask);
+                        }
+                      } else if (updatedTask.isImportant && !updatedTask.isCompleted) {
+                        newTasks.insert(0, updatedTask);
+                      } else {
+                        newTasks.insert(currentList.tasks.indexOf(task), updatedTask);
+                      }
+                      final updatedList = TaskList(
+                        id: currentList.id,
+                        name: currentList.name,
+                        icon: currentList.icon,
+                        tasks: newTasks,
+                        groupId: currentList.groupId,
+                      );
+                      ref.read(taskListsProvider.notifier).updateList(updatedList);
+                    },
+                  ),
                   onTap: () async {
                     final titleController = TextEditingController(text: task.title);
                     final descController = TextEditingController(text: task.description ?? '');
